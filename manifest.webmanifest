@@ -1,0 +1,21 @@
+{
+  "name": "NewMusic Press",
+  "short_name": "NewMusic Press",
+  "id": "/",
+  "description": "newmusic.press reviews the songs sitting at No. 1 — their metadata, and every person and company behind them. Independent review, from free public sources.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050814",
+  "theme_color": "#050814",
+  "icons": [
+    { "src": "/icons/icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-maskable.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Latest No. 1 Review", "url": "/" },
+    { "name": "The Archive", "url": "/archive.html" },
+    { "name": "The Daily Comic", "url": "/daily-comic.html" }
+  ]
+}
