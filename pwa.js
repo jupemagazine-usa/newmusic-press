@@ -1,6 +1,9 @@
 /* NewMusic Press — app layer: service worker registration, install door,
    and light scroll animation (Animate On Scroll, IntersectionObserver).
-   Additions only; no page content is changed. */
+   Additions only; no page content is changed.
+   Install door: footer card on desktop; on mobile (<=768px) a floating
+   button at the bottom of the screen with a dismiss control, and on iOS a
+   small instruction sheet above the button. */
 (function () {
   'use strict';
 
@@ -20,6 +23,15 @@
     '.nmp-app-door button:hover{background:rgba(212,175,106,.12)}',
     '.nmp-app-door .how{display:none;margin:10px 0 0;font-size:14px;color:rgba(240,235,222,.72)}',
     '.nmp-app-door.open .how{display:block}',
+    '.nmp-app-float{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;font-family:\'Jupiter Roman\',Georgia,serif}',
+    '.nmp-app-float .go{appearance:none;background:#050814;border:1px solid #D4AF6A;color:#D4AF6A;font:inherit;font-size:13px;letter-spacing:.22em;text-transform:uppercase;padding:12px 20px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.45)}',
+    '.nmp-app-float .go:hover{background:rgba(212,175,106,.12)}',
+    '.nmp-app-float .x{appearance:none;background:#050814;border:1px solid #D4AF6A;border-left:none;color:rgba(240,235,222,.72);font:inherit;font-size:16px;line-height:1;padding:0 13px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.45)}',
+    '.nmp-app-sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:9999;width:min(92vw,420px);box-sizing:border-box;padding:14px 16px;border:1px solid rgba(212,175,106,.35);background:#050814;color:#f0ebde;text-align:center;font-family:\'Jupiter Roman\',Georgia,serif;font-size:14px;line-height:1.5;display:none;box-shadow:0 6px 24px rgba(0,0,0,.45)}',
+    '.nmp-app-sheet.open{display:block}',
+    '.nmp-app-sheet p{margin:0;color:rgba(240,235,222,.72)}',
+    'body.nmp-float-on{padding-bottom:84px}',
+    '@media (min-width:769px){.nmp-app-float,.nmp-app-sheet{display:none}}',
     '[data-aos]{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}',
     '[data-aos].aos-in{opacity:1;transform:none}',
     '@media (prefers-reduced-motion: reduce){[data-aos]{opacity:1;transform:none;transition:none}}'
@@ -32,6 +44,7 @@
   var deferredPrompt = null;
   var doorBuilt = false;
   var engaged = false;
+  var dismissed = false;
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
@@ -52,10 +65,16 @@
 
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
 
+  function isMobile() {
+    return window.matchMedia('(max-width: 768px)').matches;
+  }
+
   function maybeBuild() {
-    if (doorBuilt || !engaged) return;
+    if (doorBuilt || dismissed || !engaged) return;
     if (!deferredPrompt && !isIOS) return;
     doorBuilt = true;
+
+    if (isMobile()) { buildFloat(); return; }
 
     var door = document.createElement('div');
     door.className = 'nmp-app-door';
@@ -83,9 +102,55 @@
     else document.body.appendChild(door);
   }
 
+  /* ---- Mobile: floating install button + iOS instruction sheet. ---- */
+  function buildFloat() {
+    var sheet = document.createElement('div');
+    sheet.className = 'nmp-app-sheet';
+    sheet.innerHTML = '<p>On iPhone or iPad: tap the Share button in your browser, then tap \u201CAdd to Home Screen\u201D.</p>';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'nmp-app-float';
+    var go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'go';
+    go.textContent = 'Install the app';
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'x';
+    x.setAttribute('aria-label', 'Dismiss');
+    x.textContent = '\u00D7';
+    wrap.appendChild(go);
+    wrap.appendChild(x);
+
+    go.addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
+      } else {
+        sheet.classList.toggle('open');
+      }
+    });
+
+    x.addEventListener('click', function () {
+      dismissed = true;
+      wrap.remove();
+      sheet.remove();
+      document.body.classList.remove('nmp-float-on');
+    });
+
+    document.body.appendChild(sheet);
+    document.body.appendChild(wrap);
+    document.body.classList.add('nmp-float-on');
+  }
+
   window.addEventListener('appinstalled', function () {
     var door = document.querySelector('.nmp-app-door');
     if (door) door.remove();
+    var fl = document.querySelector('.nmp-app-float');
+    if (fl) fl.remove();
+    var sh = document.querySelector('.nmp-app-sheet');
+    if (sh) sh.remove();
+    document.body.classList.remove('nmp-float-on');
   });
 
   /* ---- Animate on scroll (light, content-first, reduced-motion safe). ---- */
